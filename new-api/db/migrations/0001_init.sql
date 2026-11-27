@@ -3,8 +3,11 @@
 --   moeda = INTEGER centavos (B5); timestamps = TEXT RFC3339 (B3);
 --   bool = INTEGER 0/1; enums seguem o storage do C# (assimetria preservada:
 --   movimentacoes.tipo/categorias em TEXT, parcelas/persistentes em INTEGER).
+--
+-- Idempotente: tabelas/índices usam IF NOT EXISTS e os seeds usam
+-- INSERT OR IGNORE, então rodar de novo com dados/tabelas existentes não faz nada.
 
-CREATE TABLE movimentacoes_categorias (
+CREATE TABLE IF NOT EXISTS movimentacoes_categorias (
     id         INTEGER PRIMARY KEY,
     nome       TEXT NOT NULL,
     tipo       TEXT NOT NULL CHECK (tipo IN ('ENTRADA', 'SAIDA', 'INVESTIMENTOS')),
@@ -13,7 +16,7 @@ CREATE TABLE movimentacoes_categorias (
 ) STRICT;
 
 -- seeds do OnModelCreating (ids fixos do enum MovimentacaoCategoriaDTO)
-INSERT INTO movimentacoes_categorias (id, nome, tipo, criadoEm) VALUES
+INSERT OR IGNORE INTO movimentacoes_categorias (id, nome, tipo, criadoEm) VALUES
     (1,  'Comida e Mercado',          'SAIDA',   '0001-01-01T00:00:00Z'),
     (2,  'Educação e Desenvolvimento','SAIDA',   '0001-01-01T00:00:00Z'),
     (3,  'Investimentos',             'SAIDA',   '0001-01-01T00:00:00Z'),
@@ -24,11 +27,11 @@ INSERT INTO movimentacoes_categorias (id, nome, tipo, criadoEm) VALUES
     (8,  'Saúde',                     'SAIDA',   '0001-01-01T00:00:00Z'),
     (9,  'Salário',                   'ENTRADA', '0001-01-01T00:00:00Z'),
     (10, 'Dividendo',                 'ENTRADA', '0001-01-01T00:00:00Z'),
-    (11, 'Venda',                    'ENTRADA', '0001-01-01T00:00:00Z'),
-    (12, 'Transferências',           'ENTRADA', '0001-01-01T00:00:00Z'),
-    (13, 'Outros',                   'ENTRADA', '0001-01-01T00:00:00Z');
+    (11, 'Venda',                     'ENTRADA', '0001-01-01T00:00:00Z'),
+    (12, 'Transferências',            'ENTRADA', '0001-01-01T00:00:00Z'),
+    (13, 'Outros',                    'ENTRADA', '0001-01-01T00:00:00Z');
 
-CREATE TABLE movimentacoes (
+CREATE TABLE IF NOT EXISTS movimentacoes (
     id            INTEGER PRIMARY KEY,
     valor         INTEGER NOT NULL,
     tipo          TEXT    NOT NULL CHECK (tipo IN ('ENTRADA', 'SAIDA', 'INVESTIMENTOS')),
@@ -40,12 +43,12 @@ CREATE TABLE movimentacoes (
     criadoEm      TEXT    NOT NULL
 ) STRICT;
 
-CREATE INDEX idx_movimentacoes_categoriaId ON movimentacoes (categoriaId);
-CREATE INDEX idx_movimentacoes_parcelaId ON movimentacoes (parcelaId);
-CREATE INDEX idx_movimentacoes_persistenteId ON movimentacoes (persistenteId);
-CREATE INDEX idx_movimentacoes_data ON movimentacoes (data);
+CREATE INDEX IF NOT EXISTS idx_movimentacoes_categoriaId ON movimentacoes (categoriaId);
+CREATE INDEX IF NOT EXISTS idx_movimentacoes_parcelaId ON movimentacoes (parcelaId);
+CREATE INDEX IF NOT EXISTS idx_movimentacoes_persistenteId ON movimentacoes (persistenteId);
+CREATE INDEX IF NOT EXISTS idx_movimentacoes_data ON movimentacoes (data);
 
-CREATE TABLE movimentacoes_parcelas (
+CREATE TABLE IF NOT EXISTS movimentacoes_parcelas (
     id          INTEGER PRIMARY KEY,
     valor       INTEGER NOT NULL,
     numero      INTEGER NOT NULL,
@@ -57,9 +60,9 @@ CREATE TABLE movimentacoes_parcelas (
     paga        INTEGER NOT NULL DEFAULT 0 CHECK (paga IN (0, 1))
 ) STRICT;
 
-CREATE INDEX idx_movimentacoes_parcelas_vencimento ON movimentacoes_parcelas (vencimento);
+CREATE INDEX IF NOT EXISTS idx_movimentacoes_parcelas_vencimento ON movimentacoes_parcelas (vencimento);
 
-CREATE TABLE movimentacoes_persistentes (
+CREATE TABLE IF NOT EXISTS movimentacoes_persistentes (
     id          INTEGER PRIMARY KEY,
     valor       INTEGER NOT NULL,
     descricao   TEXT    NOT NULL,
@@ -69,24 +72,24 @@ CREATE TABLE movimentacoes_persistentes (
     deletadoEm  TEXT
 ) STRICT;
 
-CREATE TABLE saldos (
+CREATE TABLE IF NOT EXISTS saldos (
     id    INTEGER PRIMARY KEY,
     valor INTEGER NOT NULL,
     nome  TEXT NOT NULL
 ) STRICT;
 
-INSERT INTO saldos (id, valor, nome) VALUES (1, 0, 'Corrente'), (2, 0, 'Investimentos');
+INSERT OR IGNORE INTO saldos (id, valor, nome) VALUES (1, 0, 'Corrente'), (2, 0, 'Investimentos');
 
-CREATE TABLE saldos_historico (
+CREATE TABLE IF NOT EXISTS saldos_historico (
     id       INTEGER PRIMARY KEY,
     valor    INTEGER NOT NULL,
     criadoEm TEXT    NOT NULL,
     resumoId INTEGER NOT NULL REFERENCES saldos(id) ON DELETE CASCADE
 ) STRICT;
 
-CREATE INDEX idx_saldos_historico_resumoId ON saldos_historico (resumoId);
+CREATE INDEX IF NOT EXISTS idx_saldos_historico_resumoId ON saldos_historico (resumoId);
 
-CREATE TABLE aportes (
+CREATE TABLE IF NOT EXISTS aportes (
     id            INTEGER PRIMARY KEY,
     identificador TEXT    NOT NULL UNIQUE,
     precoMedio    INTEGER NOT NULL,
@@ -95,7 +98,7 @@ CREATE TABLE aportes (
     criadoEm      TEXT    NOT NULL
 ) STRICT;
 
-CREATE TABLE aportes_historico (
+CREATE TABLE IF NOT EXISTS aportes_historico (
     id            INTEGER PRIMARY KEY,
     preco         INTEGER,
     identificador TEXT    NOT NULL,
@@ -106,9 +109,9 @@ CREATE TABLE aportes_historico (
     criadoEm      TEXT    NOT NULL
 ) STRICT;
 
-CREATE INDEX idx_aportes_historico_identificador ON aportes_historico (identificador);
+CREATE INDEX IF NOT EXISTS idx_aportes_historico_identificador ON aportes_historico (identificador);
 
-CREATE TABLE salarios (
+CREATE TABLE IF NOT EXISTS salarios (
     id       INTEGER PRIMARY KEY,
     valor    INTEGER NOT NULL,
     criadoEm TEXT    NOT NULL
