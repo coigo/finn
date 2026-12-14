@@ -23,7 +23,7 @@ WORKDIR /app
 COPY /new-api/go.mod /new-api/go.sum ./
 RUN go mod download
 
-COPY /new-api ./
+COPY /api ./
 
 # CGO off: driver SQLite é o modernc.org/sqlite (pure Go) → binário estático
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ./api ./cmd/api

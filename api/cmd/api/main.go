@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path"
 	"path/filepath"
 	"syscall"
 	"time"
@@ -147,13 +148,39 @@ func estatico(r chi.Router, raiz string) {
 			w.WriteHeader(http.StatusNotFound)
 		}
 	})
+	dir := http.Dir(raiz)
 	r.Handle("/*", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		// Arquivo existente (assets JS/CSS, imagens) é servido com o MIME correto.
+		// http.Dir já rejeita path traversal.
+		if servirArquivo(w, req, dir) {
+			return
+		}
 		// Arquivo inexistente → fallback do SPA (rotas do front como /saldos).
 		if !arquivoSPAFallback(w, req, raiz) {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
 	}))
+}
+
+// servirArquivo responde com o arquivo regular de dir correspondente ao path
+// da requisição; false se não existir ou for diretório (index.html fica a
+// cargo do fallback).
+func servirArquivo(w http.ResponseWriter, req *http.Request, dir http.Dir) bool {
+	if req.Method != http.MethodGet && req.Method != http.MethodHead {
+		return false
+	}
+	f, err := dir.Open(path.Clean("/" + req.URL.Path))
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || info.IsDir() {
+		return false
+	}
+	http.ServeContent(w, req, info.Name(), info.ModTime(), f)
+	return true
 }
 
 // arquivoSPAFallback serve wwwroot/index.html (requested before static files:
