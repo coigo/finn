@@ -47,7 +47,7 @@ func Load() (Config, error) {
 	}
 	cfg.DBPath = os.Getenv("DB_PATH")
 	if cfg.DBPath == "" {
-		cfg.DBPath = "data/finn.sqlite"
+		cfg.DBPath = "data/finndb.sqlite"
 	}
 	cfg.WebRoot = os.Getenv("WEB_ROOT")
 	if cfg.WebRoot == "" {
