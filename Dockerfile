@@ -20,7 +20,7 @@ RUN yarn build --debug
 FROM golang:1.26.4-alpine AS api-build
 
 WORKDIR /app
-COPY /new-api/go.mod /new-api/go.sum ./
+COPY /api/go.mod /api/go.sum ./
 RUN go mod download
 
 COPY /api ./
